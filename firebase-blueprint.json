@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "An electronics or laptop product listed in the iLap store with pricing in Iraqi Dinar (IQD) and inventory stock.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Product display title in Arabic or English",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed product description and technical specifications",
+          "minLength": 2,
+          "maxLength": 1500
+        },
+        "priceIqd": {
+          "type": "number",
+          "description": "Unit price in Iraqi Dinars (IQD)"
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Optional seller-defined discount percentage (0 to 95)"
+        },
+        "stock": {
+          "type": "number",
+          "description": "Available quantity in inventory"
+        },
+        "category": {
+          "type": "string",
+          "description": "Product catalog category ID or custom category key",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Local asset path, HTTPS URL, or compressed image data URL",
+          "minLength": 1,
+          "maxLength": 350000
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the seller/admin who created the listing",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "priceIqd",
+        "stock",
+        "category",
+        "imageUrl",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with Qi Card or Cash on Delivery payment details and Iraqi delivery info.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated customer UID",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Customer email address",
+          "maxLength": 200
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Recipient full name",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Iraqi mobile phone number for delivery coordination",
+          "minLength": 7,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s]+$"
+        },
+        "governorate": {
+          "type": "string",
+          "description": "Iraqi governorate",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "address": {
+          "type": "string",
+          "description": "Street and neighborhood delivery address",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional customer delivery note",
+          "maxLength": 400
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Selected payment method",
+          "enum": ["qi_card", "cod"]
+        },
+        "qiCardLast4": {
+          "type": "string",
+          "description": "Last 4 digits of Qi Card when paid via Qi Card",
+          "maxLength": 4
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "Payment settlement state",
+          "enum": ["paid", "pending_cod"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Order fulfillment status",
+          "enum": ["pending", "preparing", "shipped", "delivered", "cancelled"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered line items (max 20)"
+        },
+        "couponCode": {
+          "type": "string",
+          "description": "Optional applied promo code",
+          "maxLength": 32
+        },
+        "couponDiscountPercent": {
+          "type": "number",
+          "description": "Optional promo discount percentage (0-95)"
+        },
+        "couponDiscountIqd": {
+          "type": "number",
+          "description": "Optional promo discount savings in IQD"
+        },
+        "deliveryFeeIqd": {
+          "type": "number",
+          "description": "Fixed delivery fee in IQD (5,000 IQD)"
+        },
+        "totalIqd": {
+          "type": "number",
+          "description": "Total order amount in IQD including delivery fee"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "customerName",
+        "phone",
+        "governorate",
+        "address",
+        "notes",
+        "paymentMethod",
+        "qiCardLast4",
+        "paymentStatus",
+        "status",
+        "items",
+        "totalIqd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "StoreSetting": {
+      "title": "StoreSetting",
+      "description": "Catalog initialization state flag.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Seller-managed promotional discount code supporting percentage or fixed Iraqi Dinar amount.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["percent", "fixed"]
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "discountAmountIqd": {
+          "type": "number"
+        },
+        "minOrderIqd": {
+          "type": "number",
+          "description": "Optional minimum subtotal in IQD required to apply the coupon"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "discountPercent", "active", "ownerId", "createdAt", "updatedAt"]
+    },
+    "StoreSecurity": {
+      "title": "StoreSecurity",
+      "description": "SHA-256 hash of the seller dashboard secret PIN managed by the store admin.",
+      "type": "object",
+      "properties": {
+        "pinHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["pinHash", "updatedAt"]
+    },
+    "StoreCategory": {
+      "title": "StoreCategory",
+      "description": "Custom storefront product category/section created by the seller.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront catalog of iLap products managed by store admin."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/StoreCategory" },
+      "description": "Public storefront custom categories managed by store admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated to the purchasing customer and store admin."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Promo codes managed by seller and validated by customers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile records isolated to owner and admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSetting" },
+      "description": "Storefront catalog seed status (catalog) and hashed seller PIN (security)."
+    },
+    "/admins/{adminId}": {
+      "schema": "string",
+      "description": "Trusted admin role lookup collection."
+    }
+  }
+}

@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Zero-lookup admin email check safe for list queries (Pillar 8 Cost-Optimization)
+    function isAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'robotoclek@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAdminEmail() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprints
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'description', 'priceIqd', 'stock', 'category',
+          'imageUrl', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'description', 'priceIqd', 'discountPercent', 'stock', 'category',
+          'imageUrl', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 1500
+        && (data.priceIqd is int || data.priceIqd is float) && data.priceIqd >= 1000 && data.priceIqd <= 500000000
+        && (!('discountPercent' in data) || (data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 95))
+        && data.stock is int && data.stock >= 0 && data.stock <= 100000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 350000
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'name', 'priceIqd', 'quantity', 'imageUrl'])
+        && item.keys().hasOnly(['productId', 'name', 'priceIqd', 'quantity', 'imageUrl'])
+        && item.productId is string && isValidId(item.productId)
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 120
+        && (item.priceIqd is int || item.priceIqd is float) && item.priceIqd >= 100 && item.priceIqd <= 500000000
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= 100
+        && item.imageUrl is string && item.imageUrl.size() >= 1 && item.imageUrl.size() <= 350000;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'userId', 'userEmail', 'customerName', 'phone', 'governorate',
+          'address', 'notes', 'paymentMethod', 'qiCardLast4', 'paymentStatus',
+          'status', 'items', 'totalIqd', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'userEmail', 'customerName', 'phone', 'governorate',
+          'address', 'notes', 'paymentMethod', 'qiCardLast4', 'paymentStatus',
+          'status', 'items', 'couponCode', 'couponDiscountPercent', 'couponDiscountIqd',
+          'deliveryFeeIqd', 'totalIqd', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25 && data.phone.matches('^[0-9+\\-\\s]+$')
+        && data.governorate is string && data.governorate.size() >= 2 && data.governorate.size() <= 60
+        && data.address is string && data.address.size() >= 3 && data.address.size() <= 300
+        && data.notes is string && data.notes.size() <= 400
+        && data.paymentMethod is string && data.paymentMethod in ['qi_card', 'cod']
+        && data.qiCardLast4 is string && data.qiCardLast4.size() <= 4
+        && (
+          (data.paymentMethod == 'qi_card' && data.qiCardLast4.size() == 4 && data.qiCardLast4.matches('^[0-9]{4}$') && data.paymentStatus == 'paid') ||
+          (data.paymentMethod == 'cod' && data.qiCardLast4 == '' && data.paymentStatus in ['pending_cod', 'paid'])
+        )
+        && data.status is string && data.status in ['pending', 'preparing', 'shipped', 'delivered', 'cancelled']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && isValidOrderItem(data.items[0])
+        && (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 32))
+        && (!('couponDiscountPercent' in data) || (data.couponDiscountPercent is int && data.couponDiscountPercent >= 0 && data.couponDiscountPercent <= 95))
+        && (!('couponDiscountIqd' in data) || (data.couponDiscountIqd is int && data.couponDiscountIqd >= 0 && data.couponDiscountIqd <= 500000000))
+        && (!('deliveryFeeIqd' in data) || (data.deliveryFeeIqd is int && data.deliveryFeeIqd >= 0 && data.deliveryFeeIqd <= 100000))
+        && (data.totalIqd is int || data.totalIqd is float) && data.totalIqd >= 500 && data.totalIqd <= 500000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSetting(data) {
+      return data.keys().hasAll(['seeded', 'updatedAt'])
+        && data.keys().hasOnly(['seeded', 'updatedAt'])
+        && data.seeded is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecuritySetting(data) {
+      return data.keys().hasAll(['pinHash', 'updatedAt'])
+        && data.keys().hasOnly(['pinHash', 'updatedAt'])
+        && data.pinHash is string && data.pinHash.size() == 64 && data.pinHash.matches('^[a-f0-9]{64}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['code', 'discountPercent', 'active', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'code', 'discountType', 'discountPercent', 'discountAmountIqd', 'minOrderIqd',
+          'active', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && (!('discountType' in data) || (data.discountType is string && data.discountType in ['percent', 'fixed']))
+        && data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 95
+        && (!('discountAmountIqd' in data) || (data.discountAmountIqd is int && data.discountAmountIqd >= 0 && data.discountAmountIqd <= 50000000))
+        && (!('minOrderIqd' in data) || (data.minOrderIqd is int && data.minOrderIqd >= 0 && data.minOrderIqd <= 500000000))
+        && (
+          ((!('discountType' in data) || data.discountType == 'percent') && data.discountPercent >= 1) ||
+          (('discountType' in data) && data.discountType == 'fixed' && ('discountAmountIqd' in data) && data.discountAmountIqd >= 250)
+        )
+        && data.active is bool
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check endpoint (read-only single doc)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Store initialization and security settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'catalog' || settingId == 'security');
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && (
+          (settingId == 'catalog' && isValidStoreSetting(incoming())) ||
+          (settingId == 'security' && isValidSecuritySetting(incoming()))
+        )
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public Product Catalog (Admin-managed)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'priceIqd', 'discountPercent', 'stock', 'category', 'imageUrl', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Storefront Custom Categories (Admin-managed)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Promotional Discount Codes (Seller-managed, individually fetchable by code)
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId);
+      allow list: if isAdminEmail();
+      allow create: if isAdmin()
+        && isValidId(couponId)
+        && isValidCoupon(incoming())
+        && incoming().code == couponId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(couponId)
+        && isValidCoupon(incoming())
+        && incoming().code == existing().code
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'discountType', 'discountPercent', 'discountAmountIqd', 'minOrderIqd', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(couponId);
+    }
+
+    // Customer Orders (PII Isolated to Owner or Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdminEmail()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && (
+          (incoming().paymentMethod == 'qi_card' && incoming().paymentStatus == 'paid') ||
+          (incoming().paymentMethod == 'cod' && incoming().paymentStatus == 'pending_cod')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])) ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Private User Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().uid == request.auth.uid || isAdminEmail());
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Admin Lookup Table
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+  }
+}

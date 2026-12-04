@@ -6,6 +6,7 @@ import {
   DELIVERY_FEE_IQD,
   formatIqd,
   getDiscountedPriceIqd,
+  resolveAssetUrl,
 } from '../utils/format';
 
 interface CartDrawerProps {
@@ -119,7 +120,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   className="flex gap-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 p-3.5"
                 >
                   <img
-                    src={product.imageUrl}
+                    src={resolveAssetUrl(product.imageUrl)}
                     alt={product.name}
                     referrerPolicy="no-referrer"
                     className="h-20 w-20 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"

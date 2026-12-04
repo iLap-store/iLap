@@ -52,6 +52,7 @@ import {
   hashSellerPin,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_TONES,
+  resolveAssetUrl,
 } from '../utils/format';
 import { INITIAL_CATALOG_PRODUCTS, PRESET_PRODUCT_IMAGES } from '../data/initialCatalog';
 
@@ -878,7 +879,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3.5">
                             <img
-                              src={product.imageUrl}
+                              src={resolveAssetUrl(product.imageUrl)}
                               alt={product.name}
                               referrerPolicy="no-referrer"
                               className="h-12 w-14 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
@@ -1086,7 +1087,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                   <div key={product.id} className="p-4 space-y-3">
                     <div className="flex gap-3">
                       <img
-                        src={product.imageUrl}
+                        src={resolveAssetUrl(product.imageUrl)}
                         alt={product.name}
                         referrerPolicy="no-referrer"
                         className="h-16 w-20 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
@@ -2089,7 +2090,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
                 <div className="flex items-center gap-3">
                   <img
-                    src={imageUrl}
+                    src={resolveAssetUrl(imageUrl)}
                     alt="معاينة المنتج"
                     referrerPolicy="no-referrer"
                     className="h-16 w-20 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0"
@@ -2112,13 +2113,13 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                       onClick={() => setImageUrl(preset.url)}
                       title={preset.label}
                       className={`relative h-11 w-14 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
-                        imageUrl === preset.url
+                        resolveAssetUrl(imageUrl) === resolveAssetUrl(preset.url)
                           ? 'border-[#0057A3] dark:border-sky-400'
                           : 'border-transparent opacity-75 hover:opacity-100'
                       }`}
                     >
                       <img
-                        src={preset.url}
+                        src={resolveAssetUrl(preset.url)}
                         alt={preset.label}
                         className="h-full w-full object-cover"
                       />

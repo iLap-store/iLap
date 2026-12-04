@@ -45,7 +45,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           aria-label="iLap الصفحة الرئيسية"
         >
           <img
-            src="/assets/aistudio/1796318853951_fa9453a8.jpg"
+            src="./assets/aistudio/1796318853951_fa9453a8.jpg"
             alt="iLap"
             className="h-9 sm:h-10 w-auto rounded-lg object-contain mix-blend-multiply dark:mix-blend-normal"
             referrerPolicy="no-referrer"

@@ -594,7 +594,7 @@ function StorefrontApp() {
 
                 <div className="lg:col-span-6 relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 min-h-[260px]">
                   <img
-                    src="/src/assets/images/hero_ilap_showcase_1796322753607.jpg"
+                    src="./src/assets/images/hero_ilap_showcase_1796322753607.jpg"
                     alt="حاسوب محمول من متجر iLap"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
@@ -742,7 +742,7 @@ function StorefrontApp() {
           <div className="flex items-center gap-3">
             <span className="inline-flex rounded-lg dark:bg-white/95 dark:px-2 dark:py-0.5">
               <img
-                src="/assets/aistudio/1796318853951_fa9453a8.jpg"
+                src="./assets/aistudio/1796318853951_fa9453a8.jpg"
                 alt="iLap"
                 className="h-7 w-auto object-contain mix-blend-multiply dark:mix-blend-normal"
               />

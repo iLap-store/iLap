@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Laptop, ShoppingBag, Eye } from 'lucide-react';
 import { Product } from '../types';
-import { formatIqd, getCategoryLabel, getDiscountedPriceIqd } from '../utils/format';
+import { formatIqd, getCategoryLabel, getDiscountedPriceIqd, resolveAssetUrl } from '../utils/format';
 
 interface ProductCardProps {
   product: Product;
@@ -31,7 +31,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       >
         {!imgFailed && product.imageUrl ? (
           <img
-            src={product.imageUrl}
+            src={resolveAssetUrl(product.imageUrl)}
             alt={product.name}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}

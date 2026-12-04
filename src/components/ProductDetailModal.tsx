@@ -6,6 +6,7 @@ import {
   formatIqd,
   getCategoryLabel,
   getDiscountedPriceIqd,
+  resolveAssetUrl,
 } from '../utils/format';
 
 interface ProductDetailModalProps {
@@ -62,7 +63,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="aspect-[4/3] md:aspect-auto md:h-full bg-slate-100 dark:bg-slate-800">
             {!imgFailed && product.imageUrl ? (
               <img
-                src={product.imageUrl}
+                src={resolveAssetUrl(product.imageUrl)}
                 alt={product.name}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}

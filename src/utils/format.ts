@@ -2,6 +2,14 @@ import { Coupon, OrderStatus, StoreCategory } from '../types';
 
 export const DELIVERY_FEE_IQD = 5000;
 
+export function resolveAssetUrl(url: string): string {
+  if (!url) return url;
+  if (url.startsWith('/assets/') || url.startsWith('/src/assets/')) {
+    return `.${url}`;
+  }
+  return url;
+}
+
 export function roundToIraqiPrice(amount: number): number {
   const safe = Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0));
   if (safe < 250) return safe;
